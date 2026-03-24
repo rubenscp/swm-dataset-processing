@@ -1,17 +1,18 @@
 """
 Institution: Institute of Computing - University of Campinas (IC/Unicamp)
 Project: White Mold 
-Description: Creates bounding box images from the predictions.
+Description: Convert supervisely annotations to other formats from original images of SWM dataset
+Creates bounding box images from the predictions.
 Author: Rubens de Castro Pereira
 Advisors: 
     Prof. Dr. Hélio Pedrini - advisor at IC-Unicamp
     Prof. Dr. Díbio Leandro Borges - coadvisor at CIC-UnB
     Prof. Dr. Murillo Lobo Jr. - coadvisor at Embrapa Rice and Beans
     Prof. Dr. Ricardo da Silva Torres - supervisor at AIN of Wageningen University & Research
-Date: 12/03/2026
+Date: 23/03/2026
 Version: 1.0
 Command line:
-- python .\my-python-modules\manage_create_bbox_images.py --os windows --parameter create_bbox_images_swm_dataset.json
+- python .\my-python-modules\manage_convert_annotations_swm_dataset.py --os windows --parameter convert_annotations_swm_dataset.json
 """
 
 # Basic python and ML Libraries
@@ -24,10 +25,11 @@ import pandas as pd
 
 # Importing python modules
 from common.tasks import Tasks
-from common.manage_log import *
+# from common.manage_log import *
 from common.utils import *
-from common.entity.COCODataset import *
+# from common.entity.COCODataset import *
 from common.image_utils import ImageUtils
+from common.entity.ImageAnnotation import ImageAnnotation
 
 
 # ###########################################
@@ -46,7 +48,7 @@ NEW_FILE = True
 
 def main():
     """
-    Main method to compute models diversity.    
+    Main method to convert annotations.
     """
  
     parser = argparse.ArgumentParser(description="Example script with arguments")
@@ -66,14 +68,11 @@ def main():
         print(f'')
         exit()
         
-    # creating Tasks object 
-    processing_tasks = Tasks()
-
     # setting dictionary initial parameters for processing
     if args.os == "windows":
-        full_path_project = 'E:\Doctorate\White-Mold-Applications\wm-model-diversity'
+        full_path_project = 'E:\Doctorate\White-Mold-Applications\swm-dataset-processing'
     else:        
-        full_path_project = '/home/lovelace/proj/proj939/rubenscp/research/white-mold-applications/diversity-clustering-fusion'
+        full_path_project = '/home/lovelace/proj/proj939/rubenscp/research/white-mold-applications/swm-dataset-processing'
         
     # getting application parameters 
     parameters_filename = args.parameter
@@ -85,7 +84,7 @@ def main():
     arrange_paths_and_folders_according_to_os_running(parameters, args.os)
 
     # processing the creation of bounding box images from predictions
-    process_predictions(parameters)
+    process_image_annotations(parameters)
 
 
 # ###########################################
@@ -104,70 +103,84 @@ def get_parameters(full_path_project, parameters_filename):
     return parameters
 
 
-def arrange_paths_and_folders_according_to_os_running(parameters, arg_type):
-    if arg_type == "windows":
+def arrange_paths_and_folders_according_to_os_running(parameters, arg_os):
+    if arg_os == "windows":
         parameters['processing']['research_root_folder'] = parameters['processing']['research_root_folder_windows']
         parameters['input']['dataset_folder'] = os.path.join(
-            parameters['input']['dataset_folder_windows'], 
-            parameters['input']['dataset_type']
+            parameters['input']['dataset_folder_windows']
         )
     else:
         parameters['processing']['research_root_folder'] = parameters['processing']['research_root_folder_cenapad']
         parameters['input']['dataset_folder'] = os.path.join(
-            parameters['input']['dataset_folder_cenapad'], 
-            parameters['input']['dataset_type']
+            parameters['input']['dataset_folder_cenapad']
         )
-    print(f'Operating System: {arg_type}')
+    print(f'Operating System: {arg_os}')
     print(f"Research Root Folder: {parameters['processing']['research_root_folder']}")  
     print(f'')
 
     # setting input predictions folder according to OS running
-    input_full_predictions_folder = os.path.join(
-        parameters['processing']['research_root_folder'],
-        parameters['input']['dataset_name'],
-        parameters['input']['input_predictions_folder'],
-    )
-    parameters['processing']['input_full_predictions_folder'] = input_full_predictions_folder
+    # input_full_predictions_folder = os.path.join(
+    #     parameters['processing']['research_root_folder'],
+    #     parameters['input']['dataset_name'],
+    #     parameters['input']['input_predictions_folder'],
+    # )
+    # parameters['processing']['input_full_predictions_folder'] = input_full_predictions_folder
 
     # setting output bounding box images folder 
-    if parameters['input']['draw_gt_bboxes'] and parameters['input']['draw_pred_bboxes']:
-        output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-gt+pred"
-    elif parameters['input']['draw_gt_bboxes']:
-        output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-gt"
-    elif parameters['input']['draw_pred_bboxes']:
-        output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-pred"
-    else:
-        output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-no-bboxes"
+    # if parameters['input']['draw_gt_bboxes'] and parameters['input']['draw_pred_bboxes']:
+    #     output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-gt+pred"
+    # elif parameters['input']['draw_gt_bboxes']:
+    #     output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-gt"
+    # elif parameters['input']['draw_pred_bboxes']:
+    #     output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-pred"
+    # else:
+    #     output_bbox_images_folder_complement = parameters['output']['output_bbox_images_folder'] + "-no-bboxes"
 
-    output_bbox_images_folder = os.path.join(
-        parameters['processing']['research_root_folder'],
-        parameters['input']['dataset_name'],
-        output_bbox_images_folder_complement,
-    )
-    parameters['processing']['output_bbox_images_folder'] = output_bbox_images_folder
-    Utils.create_directory(output_bbox_images_folder)
+    # output_bbox_images_folder = os.path.join(
+    #     parameters['processing']['research_root_folder'],
+    #     parameters['input']['dataset_name'],
+    #     output_bbox_images_folder_complement,
+    # )
+    # parameters['processing']['output_bbox_images_folder'] = output_bbox_images_folder
+    # Utils.create_directory(output_bbox_images_folder)
 
-def process_predictions(parameters):
+def process_image_annotations(parameters):
 
     # getting sheet list with the predictions
-    prediction_filenames = Utils.get_files_with_extensions(parameters['processing']['input_full_predictions_folder'], '.xlsx')
-    print(f'prediction_filenames: {prediction_filenames}')
+    # prediction_filenames = Utils.get_files_with_extensions(parameters['processing']['input_full_predictions_folder'], '.xlsx')
+    supervisely_annotation_filenames = Utils.get_files_with_extensions(parameters['input']['dataset_folder'], '.jpg.json')
+    print(f'len(prediction_filenames): {len(supervisely_annotation_filenames)}')
+    # print(f'prediction_filenames: {prediction_filenames}')
     print(f'')
 
-    # setting image bounding boxes summary dictionary
+    # # setting image bounding boxes summary dictionary
+    # image_bboxes_summary_dic = {
+    #     "dataset_name": parameters['input']['dataset_name'],
+    #     "images": {},
+    # }
 
-    image_bboxes_summary_dic = {
-        "dataset_name": parameters['input']['dataset_name'],
-        "images": {},
-    }
+    # image_by_detectors_summary_dic = {
+    #     "dataset_name": parameters['input']['dataset_name'],
+    #     "images": {},
+    # }
 
-    image_by_detectors_summary_dic = {
-        "dataset_name": parameters['input']['dataset_name'],
-        "images": {},
-    }
+
+    for supervisely_annotation_filename in supervisely_annotation_filenames:
+        print(f'')
+        print(f'annotation_file: {supervisely_annotation_filename}')
+        image_supervisely_annotation = get_supervisely_annotations(parameters['input']['dataset_folder'], 
+                                                       supervisely_annotation_filename, 
+                                                       parameters['input']['supervisely_classes'])
+        print(f'image_supervisely_annotation.to_string(): {image_supervisely_annotation.to_string()}')
+
+        # creating and saving annotations in YOLO format
+        
+        exit()
+
+
 
     # looping one prediction file for each sheet in the Excel file
-    for prediction_filename in prediction_filenames:
+    for prediction_filename in supervisely_annotation_filenames:
         # do not consider temporary Excel files
         if "~$" in prediction_filename:
             continue
@@ -218,6 +231,144 @@ def process_predictions(parameters):
 
     # saving summary of bounding box images into an Excel file
     save_excel_file(image_bboxes_summary_dic, path_and_filename_summary)
+
+
+
+def get_supervisely_annotations(input_supervisely_annotation_path, supervisely_annotation_filename, supervisely_classes):
+
+    print(f'input_supervisely_annotation_path: {input_supervisely_annotation_path}')
+    print(f'annotation_filename: {supervisely_annotation_filename}')
+
+    # getting suprvisely annotation of one image
+    path_and_filename_image_annotation = os.path.join(input_supervisely_annotation_path, 
+                                                        supervisely_annotation_filename)
+
+    # reading file with class names in json format
+    with open(path_and_filename_image_annotation) as file:
+
+        # getting json annotation
+        annotation_json = json.load(file)
+        print(json.dumps(annotation_json, indent=4))
+
+        # creating image annotation object 
+        image_annotation = ImageAnnotation()
+
+        # setting image name used just to copy to "all annotations folder"
+        image_filename_to_copy = supervisely_annotation_filename.replace('.json', '')
+        supervisely_annotation_filename_to_copy = supervisely_annotation_filename
+
+        dataset_folder = '' 
+        # setting annotation fields
+        image_filename = dataset_folder + '-' + supervisely_annotation_filename.replace('.json', '').replace('.jpg', '').replace('.jpeg', '')
+        image_filename_with_extension = dataset_folder + '-' + supervisely_annotation_filename.replace('.json', '')
+        supervisely_annotation_file_with_dataset_folder = dataset_folder + '-' + supervisely_annotation_filename
+
+        # setting the new name of image and annotation files to avoid duplicated name files
+        # image_filename_selected_to_crop = dataset_folder + '-' + image_filename_with_extension
+        # annotation_filename_selected_to_crop = dataset_folder + '-' + supervisely_annotation_file
+
+        image_annotation.set_annotation_fields_in_supervisely_format(
+            image_filename,
+            image_filename_with_extension,
+            supervisely_annotation_file_with_dataset_folder,                   
+            annotation_json,
+            supervisely_classes,
+            dataset_folder
+        )
+
+        # # merging class labels into one class label 
+        # if parameters['input']['merging_classes']['active']:
+        #     image_annotation.merge_classes_in_bounding_boxes(
+        #         parameters['input']['merging_classes']['origin_classes'],
+        #         parameters['input']['merging_classes']['target_class'],
+        #         parameters['input']['merging_classes']['target_class_id'],
+        #     )                  
+
+        # image_annotation.set_annotation_fields_in_supervisely_format(
+        #     image_filename,
+        #     image_filename_with_extension,
+        #     supervisely_annotation_file,                   
+        #     annotation_json,
+        #     supervisely_classes,
+        #     dataset_folder,
+        #     image_filename_selected_to_crop,
+        #     annotation_filename_selected_to_crop
+        # )
+
+    # # adding image annotations if exist
+    # if (len(image_annotation.bounding_boxes) == 0):
+    #     number_of_images_with_no_annotations += 1
+    #     logging_info(f'Image with no annotation: {image_annotation.image_name_with_extension}' + \
+    #                     f' {image_annotation.original_image_folder}')
+    #     return 
+    # else:   
+    #     # adding annotation              
+    #     images_with_annotations.append(image_annotation)
+
+    # copying image and annotation files
+    # logging_info(f'image_filename_with_extension: {image_filename_with_extension}')
+    # logging_info(f'image_filename_selected_to_crop: {image_filename_selected_to_crop}')
+    # logging_info(f'supervisely_annotation_file: {supervisely_annotation_file}')
+    # logging_info(f'annotation_filename_selected_to_crop: {annotation_filename_selected_to_crop}')
+    # Utils.copy_file(image_filename_to_copy,
+    #                 input_supervisely_image_path,
+    #                 image_filename_with_extension,
+    #                 parameters['results']['all_images'])            
+    # Utils.copy_file(supervisely_annotation_filename_to_copy,
+    #                 input_supervisely_annotation_path,
+    #                 supervisely_annotation_file_with_dataset_folder,
+    #                 parameters['results']['all_images'])
+
+    # updating numbe of images at same size (height and width)
+    # update_statistics_of_image_size(image_annotation, processing_statistics)
+
+    # returning image annotation object
+    return image_annotation
+
+
+def convert_supervisely_annotations_to_yolo_format(image_supervisely_annotations, target_folder):
+
+    # saving image in target folder 
+    filename_image_yolov8 = image_supervisely_annotations.image_name + '.jpg'
+    path_and_filename_image_yolov8 = os.path.join(target_folder, 'images', filename_image_yolov8)
+    # ImageUtils.save_image(path_and_filename_image_yolov8, new_image)
+    
+    # saving annotations in target folder 
+    filename_image_annotation_yolo = image_supervisely_annotations.image_name + '.txt'
+    path_and_filename_image_annotation_yolo = \
+        os.path.join(target_folder, 'labels', filename_image_annotation_yolo)
+    yolo_v5_pytorch_format_string, \
+        bbox_class_id, bbox_center_x_col, bbox_center_y_lin, bbox_height, bbox_width = \
+        image_supervisely_annotations.get_annotation_in_yolo_v5_pytorch_format(image_supervisely_annotations.height, 
+                                                                               image_supervisely_annotations.width)
+    Utils.save_text_file(path_and_filename_image_annotation_yolo, 
+                         yolo_v5_pytorch_format_string, NEW_FILE)
+
+    # adding to number of cropped images create with sucess 
+    # number_of_sucess += 1
+
+    # drawing and saving new images with bounding box
+    # if parameters['input']['draw_and_save_bounding_box']:
+    #     # setting path and image filename
+    #     new_image_filename_bbox_drawed = \
+    #         image_supervisely_annotations.image_name + '-bbox-' + f'{bounding_box.id}' + '-drawn' + '.jpg'
+    #     path_and_filename_new_image = os.path.join(
+    #         bbox_target_folder, new_image_filename_bbox_drawed)
+        
+    #     # drawing bounding box in new image
+    #     draw_and_save_bounding_box(
+    #         new_image, 
+    #         new_image_height, new_image_width, 
+    #         str(bbox_class_id),
+    #         bbox_center_x_col, bbox_center_y_lin, 
+    #         bbox_height, bbox_width,
+    #         path_and_filename_new_image
+    #     )
+
+
+
+
+
 
 
 def create_bbox_images_for_predictions(parameters, prediction_filename, output_bbox_images_one_prediction_file_folder, 
