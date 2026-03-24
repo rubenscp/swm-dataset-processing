@@ -1,0 +1,23 @@
+{
+    "input": {
+        "dataset_name": "swm-dataset",
+        "dataset_type": "test",
+        "dataset_folder_windows": "e:/Doctorate/swm-dataset-balanced",
+        "dataset_folder_cenapad": "white-mold-dataset/results-pre-processed-images/running-0021-15ds-300x300-merged-classes/splitting_by_images/4-balanced-output-dataset",
+        "dataset_folder": "defined during running",
+        "input_predictions_folder": "bbox-predictions",
+        "thickness": 2,
+        "font_scale": 0.6,
+        "draw_gt_bboxes": true,
+        "draw_pred_bboxes": false
+    },
+    "processing": {
+        "research_root_folder_windows": "e:/Doctorate/dicodefusion-framework",
+        "research_root_folder_cenapad": "/home/lovelace/proj/proj939/rubenscp/research/dicodefusion-framework",
+        "research_root_folder": "defined during running",
+        "input_full_predictions_folder": "defined during running"
+    },
+    "output": {
+        "output_bbox_images_folder": "bbox-images"
+    }
+}
