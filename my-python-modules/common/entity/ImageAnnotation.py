@@ -263,6 +263,9 @@ class ImageAnnotation:
                                str(bbox_width) + ' ' + \
                                str(bbox_height) + '\n'
 
+        # removing the last line feed character
+        annotation_text = annotation_text.rstrip('\n')
+        
         # returning the annoation text for all bounding boxes
         return annotation_text, \
                bbox_class_id, bbox_center_x_col, bbox_center_y_lin, bbox_height, bbox_width
@@ -383,4 +386,72 @@ class ImageAnnotation:
                 bounding_box.class_title = target_class
                 bounding_box.class_id = target_class_id
 
+
+
+    # def convert_and_save_annotation_yolo_format(self, output_yolo_format_images_folder, 
+    #                                             output_yolo_format_labels_folder, 
+    #                                             output_yolo_format_bbox_folder):
+
+    #     # print(f'output_yolo_format_images_folder: {output_yolo_format_images_folder}')
+    #     print(f'output_yolo_format_labels_folder: {output_yolo_format_labels_folder}')
+    #     # print(f'output_yolo_format_bbox_folder: {output_yolo_format_bbox_folder}')
+    #     # print(f'image_name: {self.image_name}')
+    #     print(f'image_name_with_extension: {self.image_name_with_extension}')
+    #     # print(f'height: {self.height}')
+    #     # print(f'width: {self.width}')
+    #     # for bounding_box in self.bounding_boxes:
+    #     #     print(f'bounding_box: {bounding_box.to_string()}')
+
+    #     # creating working variables 
+    #     annotations = []
+    #     NEW_FILE = True 
+      
+    #     bbox_class_id = 0 
+    #     bbox_center_x_col = 0.0
+    #     bbox_center_y_lin = 0.0
+    #     bbox_height = 0.0
+    #     bbox_width = 0.0 
+
+    #     # processing all bounding boxes of image 
+    #     for bounding_box in self.bounding_boxes:
+
+    #         # annotation_text += bounding_box.get_id_class_SSD()
+    #         bbox_class_id = bounding_box.get_id_class_SSD()
+
+    #         # calculating the central point of bounding box 
+    #         bbox_center_x_col = bounding_box.col_point1 + (bounding_box.col_point2 - bounding_box.col_point1) / 2.0
+    #         bbox_center_y_lin = bounding_box.lin_point1 + (bounding_box.lin_point2 - bounding_box.lin_point1) / 2.0
+
+    #         # calculating the height and width of bounding box 
+    #         bbox_height = bounding_box.lin_point2 - bounding_box.lin_point1
+    #         bbox_width  = bounding_box.col_point2 - bounding_box.col_point1
+
+    #         # normalizing all values above according image size
+    #         bbox_center_x_col = bbox_center_x_col / self.width
+    #         bbox_center_y_lin = bbox_center_y_lin / self.height
+
+    #         # calculating the height and width of bounding box 
+    #         bbox_height = bbox_height / self.height
+    #         bbox_width  = bbox_width / self.width
+
+    #         # concatenating bounding box annotation 
+    #         annotation_text = str(bbox_class_id) + ' ' + \
+    #                           str(bbox_center_x_col) + ' ' + \
+    #                           str(bbox_center_y_lin) + ' ' + \
+    #                           str(bbox_width) + ' ' + \
+    #                           str(bbox_height)
+    #         annotations.append(annotation_text)
+
+    #     # saving annotations in text file
+    #     annotation_filename = self.image_name + '.txt'
+    #     path_and_filename_image_annotation = os.path.join(output_yolo_format_labels_folder, annotation_filename)
+    #     print(f'path_and_filename_image_annotation: {path_and_filename_image_annotation}')
+    #     annotations_text = '\n'.join(annotations)
+    #     print(f'annotations_text: {annotations_text}')
+    #     Utils.save_text_file(path_and_filename_image_annotation, 
+    #                          annotations_text, NEW_FILE)
+        
+    #     # # returning the annoation text for all bounding boxes
+    #     # return annotation_text, \
+    #     #        bbox_class_id, bbox_center_x_col, bbox_center_y_lin, bbox_height, bbox_width
 

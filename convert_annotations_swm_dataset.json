@@ -6,15 +6,17 @@
         "dataset_folder": "defined during running",
         "thickness": 2,
         "font_scale": 0.6,
-        "xxxxxxxxxdraw_gt_bboxes": true,
         "supervisely_classes": [
-            "__background__", 
+            "__background__",
             "Apothecium", 
             "Imature Sclerotium", 
             "Mature Sclerotium", 
             "White Mold", 
             "Imature Sclerotium and White Mold"
-        ]
+        ],
+        "train_percentage": 0.70,
+        "valid_percentage": 0.20,
+        "test_percentage": 0.10
     },
     "processing": {
         "research_root_folder_windows": "c:/Doctorate/swm-dataset-original",
@@ -23,7 +25,8 @@
         "input_full_predictions_folder": "defined during running"
     },
     "output": {
-        "output_yolo_format_folder": "yolo",
+        "output_base_folder": "raw-swm-dataset",
+        "output_yolo_format_folder": "yolo",       
         "output_pascal_voc_format_folder": "pascal-voc"
     }
 }
